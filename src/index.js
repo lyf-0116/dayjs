@@ -25,7 +25,7 @@ const parseLocale = (preset, object, isLocal) => {
     }
     const presetSplit = preset.split('-')
     if (!l && presetSplit.length > 1) {
-      return parseLocale(presetSplit[0])
+      return parseLocale(presetSplit[0], undefined, isLocal)
     }
   } else {
     const { name } = preset
@@ -47,13 +47,29 @@ const dayjs = function (date, c) {
   return new Dayjs(cfg) // eslint-disable-line no-use-before-define
 }
 
-const wrapper = (date, instance) =>
-  dayjs(date, {
+const RESERVED_INSTANCE_KEYS = [
+  IS_DAYJS,
+  '$L', '$d', '$x', '$y', '$M', '$D', '$W', '$H', '$m', '$s', '$ms', '$u', '$offset'
+]
+
+const copyInstanceExtras = (source, target) => {
+  Object.keys(source).forEach((key) => {
+    if (RESERVED_INSTANCE_KEYS.indexOf(key) === -1) {
+      target[key] = source[key]
+    }
+  })
+  return target
+}
+
+const wrapper = (date, instance) => {
+  const ins = dayjs(date, {
     locale: instance.$L,
     utc: instance.$u,
-    x: instance.$x,
+    x: instance.$x ? Object.assign({}, instance.$x) : {},
     $offset: instance.$offset // todo: refactor; do not use this.$offset in you code
   })
+  return copyInstanceExtras(instance, ins)
+}
 
 const Utils = U // for plugin use
 Utils.l = parseLocale
@@ -84,7 +100,7 @@ const parseDate = (cfg) => {
 
 class Dayjs {
   constructor(cfg) {
-    this.$L = parseLocale(cfg.locale, null, true)
+    this.$L = parseLocale(cfg.locale, null, true) || L
     this.parse(cfg) // for plugin
     this.$x = this.$x || cfg.x || {}
     this[IS_DAYJS] = true

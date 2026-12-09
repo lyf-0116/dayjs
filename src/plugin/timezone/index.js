@@ -1,4 +1,5 @@
 import { MIN, MS } from '../../constant'
+import utcPlugin from '../utc'
 
 const typeToPos = {
   year: 0,
@@ -35,6 +36,12 @@ const getDateTimeFormat = (timezone, options = {}) => {
 
 export default (o, c, d) => {
   let defaultTimezone
+  // timezone depends on utc (d.utc and the utcOffset setter); install it
+  // first when missing so plugin load order cannot break runtime usage.
+  if (!d.utc) {
+    utcPlugin(o, c, d)
+    utcPlugin.$i = true
+  }
 
   const makeFormatParts = (timestamp, timezone, options = {}) => {
     const date = new Date(timestamp)
